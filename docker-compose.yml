@@ -1,0 +1,54 @@
+# Local CloudA microservices stack (database-per-service) for development and smoke tests
+# outside Kubernetes, using Docker Compose.
+services:
+  auth-db:
+    image: postgres:15-alpine
+    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: authdb }
+  accounts-db:
+    image: postgres:15-alpine
+    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: accountsdb }
+  findings-db:
+    image: postgres:15-alpine
+    environment: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: findingsdb }
+
+  auth-service:
+    build: ./services/auth-service
+    environment:
+      PORT: "5001"
+      JWT_SECRET: k3sT9c1b7e5a4d8m6p0q4r8t2v6x1z5c
+      DATABASE_URL: postgresql://postgres:postgres@auth-db:5432/authdb
+    depends_on: [auth-db]
+  accounts-service:
+    build: ./services/accounts-service
+    environment:
+      PORT: "5002"
+      DATABASE_URL: postgresql://postgres:postgres@accounts-db:5432/accountsdb
+    depends_on: [accounts-db]
+  findings-service:
+    build: ./services/findings-service
+    environment:
+      PORT: "5003"
+      DATABASE_URL: postgresql://postgres:postgres@findings-db:5432/findingsdb
+    depends_on: [findings-db]
+  workload-service:
+    build: ./services/workload-service
+    environment:
+      PORT: "5004"
+      FINDINGS_SERVICE_URL: http://findings-service:5003
+      ACCOUNTS_SERVICE_URL: http://accounts-service:5002
+    depends_on: [findings-service, accounts-service]
+  api-gateway:
+    build: ./services/api-gateway
+    ports: ["8081:8080"]   # optional: direct gateway access for smoke tests
+    environment:
+      PORT: "8080"
+      JWT_SECRET: k3sT9c1b7e5a4d8m6p0q4r8t2v6x1z5c
+      AUTH_URL: http://auth-service:5001
+      ACCOUNTS_URL: http://accounts-service:5002
+      FINDINGS_URL: http://findings-service:5003
+      WORKLOAD_URL: http://workload-service:5004
+    depends_on: [auth-service, accounts-service, findings-service, workload-service]
+  frontend:
+    build: ./frontend
+    ports: ["8080:80"]
+    depends_on: [api-gateway]

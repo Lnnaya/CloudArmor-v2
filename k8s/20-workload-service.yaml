@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workload-service
+  namespace: clouda
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: workload-service }
+  template:
+    metadata:
+      labels: { app: workload-service }
+    spec:
+      containers:
+        - name: workload-service
+          image: clouda/workload-service:v0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5004
+          env:
+            - name: PORT
+              value: "5004"
+            - name: FINDINGS_SERVICE_URL
+              value: "http://findings-service:5003"
+            # The workload service also resolves an account to attribute the finding to.
+            - name: ACCOUNTS_SERVICE_URL
+              value: "http://accounts-service:5002"
+          readinessProbe:
+            httpGet: { path: /healthz, port: 5004 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 5004 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "25m", memory: "64Mi" }
+            limits:   { cpu: "250m", memory: "192Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: workload-service
+  namespace: clouda
+spec:
+  selector: { app: workload-service }
+  ports:
+    - port: 5004
+      targetPort: 5004

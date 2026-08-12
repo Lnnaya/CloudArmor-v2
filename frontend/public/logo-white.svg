@@ -1,0 +1,8 @@
+<svg width="220" height="220" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
+  <title id="title">CloudA Logo</title>
+  <desc id="desc">A shield-shaped cloud security mark for CloudA.</desc>
+  <rect width="220" height="220" rx="48" fill="#020617"/>
+  <path d="M110 31L172 55V104C172 145 148 181 110 196C72 181 48 145 48 104V55L110 31Z" fill="#0891B2" fill-opacity="0.18" stroke="#22D3EE" stroke-width="8"/>
+  <path d="M75 123C62.8 123 53 113.2 53 101C53 90.1 61 81 71.4 79.3C75.7 63.1 90.5 51 108 51C128.2 51 144.8 66.8 146.2 86.6H149C163.4 86.6 175 98.2 175 112.6C175 127 163.4 138.6 149 138.6H78" stroke="white" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M93 151L110 111L127 151M99 138H121" stroke="white" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

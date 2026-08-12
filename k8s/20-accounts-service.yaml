@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: accounts-service
+  namespace: clouda
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: accounts-service }
+  template:
+    metadata:
+      labels: { app: accounts-service }
+    spec:
+      containers:
+        - name: accounts-service
+          image: clouda/accounts-service:v0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5002
+          env:
+            - name: PORT
+              value: "5002"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: clouda-secrets, key: postgres-password }
+            - name: DATABASE_URL
+              value: "postgresql://postgres:$(DB_PASSWORD)@accounts-db:5432/accountsdb"
+          readinessProbe:
+            httpGet: { path: /healthz, port: 5002 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 5002 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "25m", memory: "64Mi" }
+            limits:   { cpu: "250m", memory: "192Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: accounts-service
+  namespace: clouda
+spec:
+  selector: { app: accounts-service }
+  ports:
+    - port: 5002
+      targetPort: 5002

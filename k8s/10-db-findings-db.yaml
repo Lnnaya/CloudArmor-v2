@@ -1,0 +1,72 @@
+# PostgreSQL instance dedicated to findings-service (database-per-service).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: findings-db-data
+  namespace: clouda
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: findings-db
+  namespace: clouda
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { app: findings-db }
+  template:
+    metadata:
+      labels: { app: findings-db }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            exec: { command: ["pg_isready","-U","postgres"] }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 5432 }
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          env:
+            - name: POSTGRES_USER
+              value: "postgres"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: clouda-secrets, key: postgres-password }
+            - name: POSTGRES_DB
+              value: "findingsdb"
+            - name: PGDATA
+              value: "/var/lib/postgresql/data/pgdata"
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests: { cpu: "50m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "256Mi" }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: findings-db-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: findings-db
+  namespace: clouda
+spec:
+  selector: { app: findings-db }
+  ports:
+    - port: 5432
+      targetPort: 5432

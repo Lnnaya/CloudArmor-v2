@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: clouda
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: api-gateway }
+  template:
+    metadata:
+      labels: { app: api-gateway }
+    spec:
+      containers:
+        - name: api-gateway
+          image: clouda/api-gateway:v0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: clouda-secrets, key: jwt-secret }
+            - name: AUTH_URL
+              value: "http://auth-service:5001"
+            - name: ACCOUNTS_URL
+              value: "http://accounts-service:5002"
+            - name: FINDINGS_URL
+              value: "http://findings-service:5003"
+            - name: WORKLOAD_URL
+              value: "http://workload-service:5004"
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "25m", memory: "64Mi" }
+            limits:   { cpu: "250m", memory: "192Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: clouda
+spec:
+  selector: { app: api-gateway }
+  ports:
+    - port: 8080
+      targetPort: 8080

@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: findings-service
+  namespace: clouda
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: findings-service }
+  template:
+    metadata:
+      labels: { app: findings-service }
+    spec:
+      containers:
+        - name: findings-service
+          image: clouda/findings-service:v0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5003
+          env:
+            - name: PORT
+              value: "5003"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: clouda-secrets, key: postgres-password }
+            - name: DATABASE_URL
+              value: "postgresql://postgres:$(DB_PASSWORD)@findings-db:5432/findingsdb"
+          readinessProbe:
+            httpGet: { path: /healthz, port: 5003 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 5003 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "25m", memory: "64Mi" }
+            limits:   { cpu: "250m", memory: "192Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: findings-service
+  namespace: clouda
+spec:
+  selector: { app: findings-service }
+  ports:
+    - port: 5003
+      targetPort: 5003

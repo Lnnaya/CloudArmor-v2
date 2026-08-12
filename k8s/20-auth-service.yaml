@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: clouda
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: auth-service }
+  template:
+    metadata:
+      labels: { app: auth-service }
+    spec:
+      containers:
+        - name: auth-service
+          image: clouda/auth-service:v0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5001
+          env:
+            - name: PORT
+              value: "5001"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: clouda-secrets, key: jwt-secret }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: clouda-secrets, key: postgres-password }
+            - name: DATABASE_URL
+              value: "postgresql://postgres:$(DB_PASSWORD)@auth-db:5432/authdb"
+          readinessProbe:
+            httpGet: { path: /healthz, port: 5001 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 5001 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "25m", memory: "64Mi" }
+            limits:   { cpu: "250m", memory: "192Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+  namespace: clouda
+spec:
+  selector: { app: auth-service }
+  ports:
+    - port: 5001
+      targetPort: 5001
